@@ -19,9 +19,6 @@ Works for daily scanning on the author's unit (Arch Linux/Omarchy, Hyprland):
 | Calibration (white sheet) | native, tested on hardware |
 | SANE (`scanimage`) | colour tested on hardware; gray and lineart tested in software |
 
-**Testers wanted.** Everything so far was measured on one scanner. If you own an S410 Plus
-(or a close relative with a different USB ID), please open an issue with `lsusb -v -d 07b3:`
-output and whether calibration and a colour scan worked.
 
 ## Install
 
