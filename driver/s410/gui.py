@@ -13,7 +13,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import actions  # noqa: E402
+from . import actions, shading  # noqa: E402
 from .engine import ScanError, Scanner  # noqa: E402
 from .job import Job  # noqa: E402
 
@@ -39,6 +39,7 @@ class Window(Adw.ApplicationWindow):
         self.job: Job | None = None
         self.busy = False
         self.last_paper = None
+        self.calibrating = False   # calibration dialog open or running: no auto-scan
         self.stop = threading.Event()
 
         self.toasts = Adw.ToastOverlay()
@@ -78,6 +79,13 @@ class Window(Adw.ApplicationWindow):
         self.scan_btn.connect("clicked", lambda *_: self.start_scan())
         self.status_row.add_suffix(self.scan_btn)
         g.add(self.status_row)
+        self.cal_row = Adw.ActionRow(title="Calibration")
+        self.cal_row.add_prefix(Gtk.Image(icon_name="emblem-system-symbolic"))
+        self.cal_btn = Gtk.Button(label="Calibrate…", valign=Gtk.Align.CENTER)
+        self.cal_btn.connect("clicked", self.on_calibrate)
+        self.cal_row.add_suffix(self.cal_btn)
+        g.add(self.cal_row)
+        self.show_calibration()
         self.auto_row = Adw.SwitchRow(title="Scan automatically when a sheet is inserted", active=self.cfg["auto_scan"])
         self.auto_row.connect("notify::active", self.on_auto)
         g.add(self.auto_row)
@@ -205,7 +213,8 @@ class Window(Adw.ApplicationWindow):
                     self.last_paper = st["paper"]
                     time.sleep(0.3)
                     continue
-                if st["connected"] and st["paper"] and not self.last_paper and self.cfg["auto_scan"]:
+                if (st["connected"] and st["paper"] and not self.last_paper and self.cfg["auto_scan"]
+                        and not self.calibrating):
                     time.sleep(0.8)  # let the sheet settle
                     GLib.idle_add(self.start_scan)
                 self.last_paper = st["paper"]
@@ -230,6 +239,7 @@ class Window(Adw.ApplicationWindow):
     def set_busy(self, msg):
         self.busy = bool(msg)
         self.scan_btn.set_sensitive(not msg)
+        self.cal_btn.set_sensitive(not msg)
         if msg:
             self.status_row.set_subtitle(msg); self.status_icon.set_from_icon_name("content-loading-symbolic")
 
@@ -302,8 +312,30 @@ class Window(Adw.ApplicationWindow):
         while (c := self.flow.get_first_child()) is not None:
             self.flow.remove(c)
 
-    # ------------------------------------------------------------------ menu
+    # ------------------------------------------------------------------ calibration
+    def show_calibration(self):
+        if shading.NATIVE_CAL.is_file():
+            when = time.strftime("%b %d, %Y %H:%M", time.localtime(shading.NATIVE_CAL.stat().st_mtime))
+            self.cal_row.set_subtitle(f"Last calibrated {when}")
+        elif (shading.CAL_DIR / "SC300.shd").is_file():
+            self.cal_row.set_subtitle("Using the Plustek driver's calibration. Recalibrate if colors look off")
+        else:
+            self.cal_row.set_subtitle("Not calibrated yet. Needed once before the first scan")
+
+    def _calibration_done(self, err):
+        self.calibrating = False
+        self.last_paper = True  # the sheet was just fed: don't auto-scan it
+        self.set_busy(None)
+        self.show_calibration()
+        self.toast(err or "Calibration complete")
+        if err:
+            actions.notify("Calibration failed", err, "dialog-error")
+        return False  # GLib: run once
+
     def on_calibrate(self, *_):
+        if self.busy:
+            return
+        self.calibrating = True
         dlg = Adw.AlertDialog(heading="Calibrate scanner",
                               body="Insert the white calibration sheet that came with the scanner into the feed "
                                    "slot, then press Calibrate. The sheet is pulled through once (about 15 s).")
@@ -312,6 +344,8 @@ class Window(Adw.ApplicationWindow):
 
         def resp(_d, r):
             if r != "go":
+                self.calibrating = False
+                self.last_paper = None  # re-read the slot without auto-scanning a sheet left in it
                 return
             self.set_busy("Calibrating…")
 
@@ -320,7 +354,7 @@ class Window(Adw.ApplicationWindow):
                     self.scanner.calibrate(); err = None
                 except ScanError as e:
                     err = str(e)
-                GLib.idle_add(lambda: (self.set_busy(None), self.toast(err or "Calibration complete")))
+                GLib.idle_add(self._calibration_done, err)
             threading.Thread(target=work, daemon=True).start()
         dlg.connect("response", resp)
         dlg.present(self)
