@@ -1,0 +1,17 @@
+# Local environments and build output
+app-venv/
+__pycache__/
+*.pyc
+
+# Optional Wine rig: Plustek's files and anything generated from them never go in git
+vendor-raw/
+wine/dll/
+wine/prefix/
+wine/traces/
+wine/harness.exe
+wine/s410.reg
+
+# Raw scans and USB captures (contain scanned page content)
+*.raw
+*.bulk.bin
+captures/

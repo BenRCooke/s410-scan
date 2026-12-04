@@ -1,0 +1,80 @@
+{
+ "color300": {
+  "color": true,
+  "dpi": 300,
+  "width": 2550,
+  "chunk_lines": 16,
+  "tail": 284,
+  "cap_extra": 241,
+  "trace": "color300.jsonl",
+  "cal": {
+   "gains": [
+    181,
+    181,
+    181
+   ],
+   "offsets": [
+    21,
+    22,
+    25
+   ],
+   "exposure": [
+    1079,
+    1035,
+    1409
+   ]
+  }
+ },
+ "gray300": {
+  "color": false,
+  "dpi": 300,
+  "width": 2550,
+  "chunk_lines": 50,
+  "tail": 284,
+  "cap_extra": 241,
+  "trace": "gray300.jsonl",
+  "cal": {
+   "gains": [
+    181,
+    181,
+    181
+   ],
+   "offsets": [
+    21,
+    22,
+    25
+   ],
+   "exposure": [
+    1079,
+    1035,
+    1409
+   ]
+  }
+ },
+ "color600": {
+  "color": true,
+  "dpi": 600,
+  "width": 5100,
+  "chunk_lines": 8,
+  "tail": 502,
+  "cap_extra": 482,
+  "trace": "color600.jsonl",
+  "cal": {
+   "gains": [
+    181,
+    181,
+    181
+   ],
+   "offsets": [
+    22,
+    24,
+    26
+   ],
+   "exposure": [
+    1949,
+    1867,
+    2620
+   ]
+  }
+ }
+}

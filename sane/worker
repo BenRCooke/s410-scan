@@ -1,0 +1,7 @@
+#!/bin/sh
+# Private executable called directly by the SANE backend.
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$root/driver"
+unset PYTHONHOME PYTHONPATH
+exec "$root/app-venv/bin/python" -s -m s410.sane_worker "$@"

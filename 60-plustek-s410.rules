@@ -1,0 +1,2 @@
+# Plustek MobileOffice S410 Plus: give the logged-in user access to the USB device.
+SUBSYSTEM=="usb", ATTR{idVendor}=="07b3", ATTR{idProduct}=="182b", MODE="0660", TAG+="uaccess"
